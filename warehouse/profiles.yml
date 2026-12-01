@@ -1,0 +1,14 @@
+# Committed on purpose: holds no secrets, everything comes from environment variables
+# (the Makefile exports .env; CI sets them on the job).
+marketplace:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'localhost') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5433') | as_number }}"
+      user: "{{ env_var('POSTGRES_USER', 'marketplace') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'marketplace') }}"
+      schema: analytics
+      threads: 4

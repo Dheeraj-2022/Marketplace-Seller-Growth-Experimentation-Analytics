@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-test:
+    name: Lint & unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Ruff
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Pytest (no database)
+        run: uv run pytest -m "not db"
+
+  dbt:
+    name: dbt build on synthetic fixtures
+    runs-on: ubuntu-latest
+    needs: lint-test
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: marketplace
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: marketplace
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U marketplace -d marketplace"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: marketplace
+      POSTGRES_PASSWORD: ci_password
+      POSTGRES_DB: marketplace
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: dbt debug
+        run: uv run dbt debug --project-dir warehouse --profiles-dir warehouse
+      # Fixture loading (scripts/load_raw.py --source data/fixtures) is added in Phase 1/2,
+      # once the loader and models exist. The Kaggle data is never used in CI.
+      - name: dbt build
+        run: uv run dbt build --project-dir warehouse --profiles-dir warehouse

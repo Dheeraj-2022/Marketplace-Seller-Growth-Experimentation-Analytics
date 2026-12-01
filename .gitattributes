@@ -1,0 +1,5 @@
+# Keep LF endings so the Makefile, shell snippets and SQL behave the same on Windows and CI.
+* text=auto eol=lf
+*.png binary
+*.twbx binary
+*.hyper binary
